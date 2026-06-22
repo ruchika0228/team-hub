@@ -1,0 +1,45 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: collab-pm-mongo
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: collab-pm-backend
+    ports:
+      - "5050:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/collab-pm
+      - JWT_SECRET=super_secret_jwt_key_change_in_production_please
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: collab-pm-frontend
+    ports:
+      - "4000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  uploads_data:
