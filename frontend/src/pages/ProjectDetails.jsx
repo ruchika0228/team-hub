@@ -26,7 +26,7 @@ export default function ProjectDetails() {
   const [users, setUsers]             = useState([]);
   const [showUpload, setShowUpload]   = useState(false);
   const [viewFile, setViewFile]       = useState(null);
-  const [form, setForm]               = useState({ title: '', file: null });
+  const [form, setForm]               = useState({ title: '', files: [] });
   const [uploading, setUploading]     = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [uploadOk, setUploadOk]       = useState('');
@@ -47,7 +47,7 @@ export default function ProjectDetails() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const resetForm = () => {
-    setForm({ title: '', file: null });
+    setForm({ title: '', files: [] });
     setUploadError(''); setUploadOk('');
     const el = document.getElementById('file-input');
     if (el) el.value = '';
@@ -57,18 +57,19 @@ export default function ProjectDetails() {
 
   const handleUpload = async e => {
     e.preventDefault();
-    if (!form.file) return setUploadError('Please select a file.');
+    if (!form.files.length) return setUploadError('Please select at least one file.');
     setUploading(true); setUploadError(''); setUploadOk('');
 
     const fd = new FormData();
     fd.append('title',     form.title);
     fd.append('projectId', id);
-    fd.append('file',      form.file);
+    form.files.forEach(f => fd.append('files', f));
 
     try {
       const res = await uploadFile(fd);
-      setFiles(prev => [res.data, ...prev]);
-      setUploadOk('File uploaded successfully!');
+      const added = Array.isArray(res.data) ? res.data : [res.data];
+      setFiles(prev => [...added, ...prev]);
+      setUploadOk(`${added.length} file${added.length !== 1 ? 's' : ''} uploaded successfully!`);
       resetForm();
       setShowUpload(false);
       setTimeout(() => setUploadOk(''), 4000);
@@ -137,7 +138,7 @@ export default function ProjectDetails() {
               className={`btn ${showUpload ? 'btn-outline' : 'btn-primary'}`}
               onClick={toggleUpload}
             >
-              {showUpload ? '✕ Cancel' : '+ Upload File'}
+              {showUpload ? '✕ Cancel' : '+ Upload Files'}
             </button>
           </div>
         )}
@@ -146,40 +147,68 @@ export default function ProjectDetails() {
         {uploadOk    && <div className="alert alert-success">✓ {uploadOk}</div>}
         {uploadError && <div className="alert alert-error">⚠ {uploadError}</div>}
 
-        {/* Upload panel — simplified */}
+        {/* Upload panel — supports selecting multiple files at once */}
         {showUpload && (
           <div className="upload-panel">
-            <p className="upload-panel-title">📤 Upload File</p>
+            <p className="upload-panel-title">📤 Upload Files</p>
             <form onSubmit={handleUpload}>
               <div className="form-group">
-                <label className="form-label">File *</label>
+                <label className="form-label">Files * <span style={{fontWeight:400,color:'var(--text-muted)'}}>(select one or more)</span></label>
                 <input
                   id="file-input"
                   className="form-control"
                   type="file"
+                  multiple
                   onChange={e => {
-                    const f = e.target.files[0];
+                    const list = Array.from(e.target.files);
                     setForm(prev => ({
                       ...prev,
-                      file: f,
-                      title: prev.title || (f ? f.name : '')
+                      files: list,
+                      title: prev.title || (list.length === 1 ? list[0].name : '')
                     }));
                   }}
                   required
                 />
               </div>
-              <div className="form-group">
-                <label className="form-label">Title <span style={{fontWeight:400,color:'var(--text-muted)'}}>(optional — auto-filled from file name)</span></label>
-                <input
-                  className="form-control"
-                  value={form.title}
-                  onChange={e => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. Design Mockup v2"
-                />
-              </div>
+
+              {/* Selected files preview */}
+              {form.files.length > 0 && (
+                <div className="form-group">
+                  <label className="form-label">
+                    Selected ({form.files.length})
+                  </label>
+                  <ul style={{margin:0, paddingLeft:18, color:'var(--text-muted)', fontSize:14, lineHeight:1.7}}>
+                    {form.files.map((f, i) => (
+                      <li key={`${f.name}-${i}`}>
+                        {fileIcon(f.name)} {f.name}{' '}
+                        <span style={{opacity:.7}}>({(f.size / 1024).toFixed(0)} KB)</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* A custom title only applies when a single file is selected */}
+              {form.files.length <= 1 && (
+                <div className="form-group">
+                  <label className="form-label">Title <span style={{fontWeight:400,color:'var(--text-muted)'}}>(optional — auto-filled from file name)</span></label>
+                  <input
+                    className="form-control"
+                    value={form.title}
+                    onChange={e => setForm({ ...form, title: e.target.value })}
+                    placeholder="e.g. Design Mockup v2"
+                  />
+                </div>
+              )}
+              {form.files.length > 1 && (
+                <p style={{color:'var(--text-muted)', fontSize:13, marginTop:-4, marginBottom:12}}>
+                  Each file will keep its own name as the title.
+                </p>
+              )}
+
               <div style={{display:'flex', gap:10}}>
                 <button type="submit" className="btn btn-primary" disabled={uploading}>
-                  {uploading ? 'Uploading…' : '📤 Upload'}
+                  {uploading ? 'Uploading…' : `📤 Upload${form.files.length > 1 ? ` ${form.files.length} files` : ''}`}
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={toggleUpload}>
                   Cancel

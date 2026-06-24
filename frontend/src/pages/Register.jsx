@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register as registerService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function Register() {
   const [form, setForm]       = useState({ name: '', email: '', password: '' });
@@ -27,8 +28,9 @@ export default function Register() {
 
   return (
     <div className="auth-wrap">
+      <ThemeToggle className="auth-theme-toggle" />
       <div className="auth-card">
-        <div className="auth-logo">📋 CollabPM</div>
+        <div className="auth-logo"><span className="auth-logo-mark">📋</span> CollabPM</div>
         <h2>Create your account</h2>
         <p className="auth-sub">Start collaborating with your team today</p>
 

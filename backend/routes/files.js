@@ -14,7 +14,7 @@ const upload = require('../middleware/upload');
 router.get('/users', auth, getAllUsers);
 router.get('/assigned', auth, getAssignedFiles);
 router.get('/project/:projectId', auth, getProjectFiles);
-router.post('/upload', auth, upload.single('file'), uploadFile);
+router.post('/upload', auth, upload.array('files'), uploadFile);
 router.put('/:id/assign-user', auth, assignUser);
 router.put('/:id/status', auth, updateFileStatus);
 

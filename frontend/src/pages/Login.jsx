@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { login as loginService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function Login() {
   const [form, setForm]       = useState({ email: '', password: '' });
@@ -26,8 +27,9 @@ export default function Login() {
 
   return (
     <div className="auth-wrap">
+      <ThemeToggle className="auth-theme-toggle" />
       <div className="auth-card">
-        <div className="auth-logo">📋 CollabPM</div>
+        <div className="auth-logo"><span className="auth-logo-mark">📋</span> CollabPM</div>
         <h2>Welcome back</h2>
         <p className="auth-sub">Sign in to your account to continue</p>
 

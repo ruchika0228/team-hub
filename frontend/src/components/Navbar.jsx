@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import NotificationDropdown from './NotificationDropdown';
+import ThemeToggle from './ThemeToggle';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -30,6 +31,7 @@ export default function Navbar() {
             <span className="nav-name">{user.name}</span>
             <span className="nav-role">{user.email}</span>
           </div>
+          <ThemeToggle />
           <div className="nav-divider" />
           <NotificationDropdown />
           <button onClick={handleLogout} className="btn btn-outline btn-sm">

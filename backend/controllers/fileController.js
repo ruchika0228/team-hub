@@ -5,7 +5,8 @@ const User = require('../models/User');
 
 exports.uploadFile = async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+    const uploaded = req.files || [];
+    if (uploaded.length === 0) return res.status(400).json({ message: 'No file uploaded' });
 
     const { title, projectId } = req.body;
 
@@ -16,19 +17,26 @@ exports.uploadFile = async (req, res) => {
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ message: 'Project not found' });
 
-    const file = await File.create({
-      title: (title && title.trim()) || req.file.originalname,
-      originalName: req.file.originalname,
-      storedName: req.file.filename,
-      projectId,
-      assignedTo: null,
-      uploadedBy: req.user.id,
-      status: 'unassigned'
-    });
+    // A custom title only makes sense for a single file; with multiple files
+    // each record falls back to its own original file name.
+    const useCustomTitle = uploaded.length === 1 && title && title.trim();
 
-    const populated = await File.findById(file._id)
+    const created = await File.insertMany(
+      uploaded.map(f => ({
+        title: useCustomTitle ? title.trim() : f.originalname,
+        originalName: f.originalname,
+        storedName: f.filename,
+        projectId,
+        assignedTo: null,
+        uploadedBy: req.user.id,
+        status: 'unassigned'
+      }))
+    );
+
+    const populated = await File.find({ _id: { $in: created.map(d => d._id) } })
       .populate('assignedTo', 'name email')
-      .populate('uploadedBy', 'name email');
+      .populate('uploadedBy', 'name email')
+      .sort({ createdAt: -1 });
 
     res.status(201).json(populated);
   } catch (err) {
